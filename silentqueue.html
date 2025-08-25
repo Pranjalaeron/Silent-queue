@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Silent Queue – Dignity in Waiting</title>
+  <style>
+    :root{
+      --bg:#0c0e15; --panel:#151a2f; --ink:#e9ecf5; --muted:#9aa3b2;
+      --accent:#ff4db1; --accent2:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+      --radius:16px; --shadow:0 10px 30px rgba(0,0,0,.25);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; color:var(--ink);
+      background:
+        radial-gradient(1200px 800px at -10% -10%, rgba(255,77,177,.2), transparent 50%),
+        radial-gradient(1200px 800px at 110% -10%, rgba(139,92,246,.2), transparent 50%),
+        var(--bg);
+    }
+    a{color:inherit}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    header.hero{padding:56px 24px;text-align:center;background:linear-gradient(180deg, rgba(255,77,177,.10), transparent 40%)}
+    .brand{font-weight:800;font-size:38px;letter-spacing:.4px}
+    .tag{color:var(--muted);margin-top:8px}
+    .cta{margin-top:18px;display:inline-flex;gap:10px}
+    .btn{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;padding:12px 18px;border-radius:12px;cursor:pointer;font-weight:700}
+    .btn.secondary{background:#0f1328;border:1px solid #2a2d4a}
+    .btn.ghost{background:transparent;border:1px solid #2a2d4a}
+
+    /* Sections */
+    section{padding:32px 0}
+    .card{background:var(--panel);border:1px solid #2a2d4a;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+    h2{margin:0 0 12px;font-size:24px}
+    .grid{display:grid;gap:16px}
+    .grid-2{grid-template-columns: 1.1fr .9fr}
+    @media (max-width: 980px){.grid-2{grid-template-columns:1fr}}
+
+    /* Forms */
+    label{font-size:.95rem;color:var(--muted)}
+    input,select,textarea{width:100%;background:#0f1328;color:var(--ink);border:1px solid #2a2d4a;border-radius:12px;padding:10px 12px;outline:none}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+
+    /* Ticket */
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .stat{background:#0f1328;border:1px solid #2a2d4a;border-radius:12px;padding:12px}
+    .stat .k{color:var(--muted);font-size:.9rem}
+    .stat .v{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;font-size:1.15rem;margin-top:4px}
+    .trust{display:flex;align-items:center;gap:8px}
+    .dot{width:10px;height:10px;border-radius:999px;display:inline-block}
+    .ok{background:var(--ok)}.warn{background:var(--warn)}.bad{background:var(--bad)}
+
+    /* Display board */
+    .board{background:#0d1126;border:1px solid #2a2d4a;border-radius:14px;padding:14px}
+    .board .now{font-size:28px;font-weight:800}
+    .board .row{justify-content:space-between}
+    .mini{font-size:.9rem;color:var(--muted)}
+    .list{display:grid;gap:10px;margin-top:12px}
+    .cell{background:#0f1328;border:1px solid #2a2d4a;border-radius:10px;padding:10px}
+
+    /* Utilities */
+    .split{display:grid;grid-template-columns: 1fr 1fr;gap:16px}
+    @media (max-width: 720px){.split{grid-template-columns:1fr}}
+    .spacer{height:12px}
+    .notice{background:#111638;border:1px dashed #39406b;color:#c6cff8;padding:10px;border-radius:10px}
+
+    /* Accessibility */
+    .prefbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+    .pill{background:#10142d;border:1px solid #2a2d4a;border-radius:999px;padding:6px 10px}
+    .toggle input{transform:scale(1.15)}
+    .sr{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+
+    footer{padding:40px 24px;color:var(--muted);text-align:center}
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="brand">Silent Queue</div>
+    <div class="tag">Clear, Inclusive & Human‑Centered Waiting</div>
+    <div class="cta">
+      <a href="#join" class="btn">Join Queue</a>
+      <a href="#display" class="btn secondary">View On‑site Display</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Preferences / Accessibility Bar -->
+    <section class="card" aria-label="user preferences">
+      <h2>Accessibility & Preferences</h2>
+      <div class="prefbar">
+        <div class="pill">
+          <label for="lang">Language</label>
+          <select id="lang" aria-label="language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+          </select>
+        </div>
+        <div class="pill">
+          <label for="fontRange">Text Size</label>
+          <input id="fontRange" type="range" min="14" max="22" step="1" value="16"/>
+        </div>
+        <label class="pill toggle"><input id="contrast" type="checkbox"/> High Contrast</label>
+      </div>
+    </section>
+
+    <!-- User Area -->
+    <section id="join" class="grid grid-2">
+      <div class="card" aria-labelledby="joinTitle">
+        <h2 id="joinTitle">Join the Queue</h2>
+        <p class="mini">Enter your details to receive real‑time updates and options.</p>
+        <div class="split">
+          <div>
+            <label>Name</label>
+            <input id="name" placeholder="e.g., Asha"/>
+          </div>
+          <div>
+            <label>Phone or Email (for alerts)</label>
+            <input id="contact" placeholder="e.g., +91 98765 43210 or you@example.com"/>
+          </div>
+          <div>
+            <label>Notification Channel</label>
+            <select id="channel">
+              <option value="push">App Push</option>
+              <option value="sms">SMS</option>
+              <option value="voice">Voice Call</option>
+              <option value="email">Email</option>
+              <option value="wearable">Wearable</option>
+            </select>
+          </div>
+          <div>
+            <label>Accessibility Needs</label>
+            <select id="need">
+              <option value="none">None</option>
+              <option value="vision">Vision Support (Voice)</option>
+              <option value="hearing">Hearing Support (Vibration/Text)</option>
+              <option value="mobility">Mobility Assistance</option>
+            </select>
+          </div>
+          <div>
+            <label>Notes (optional)</label>
+            <textarea id="notes" rows="3" placeholder="Anything we should know to assist you better"></textarea>
+          </div>
+        </div>
+        <div class="row">
+          <button id="joinBtn" class="btn">Join Queue</button>
+          <button id="leaveBtn" class="btn ghost">Leave Queue</button>
+        </div>
+        <div class="notice" style="margin-top:12px">Your ticket is saved on this device so you don't lose it if the page refreshes.</div>
+      </div>
+
+      <div class="card" aria-labelledby="myTicket">
+        <h2 id="myTicket">My Ticket</h2>
+        <div id="ticketEmpty" class="mini">You haven't joined yet.</div>
+        <div id="ticket" style="display:none">
+          <div class="stats">
+            <div class="stat">
+              <div class="k">Ticket</div>
+              <div class="v" id="tId">—</div>
+            </div>
+            <div class="stat">
+              <div class="k">Position</div>
+              <div class="v" id="tPos">—</div>
+            </div>
+            <div class="stat">
+              <div class="k">ETA</div>
+              <div class="v" id="tEta">—</div>
+            </div>
+          </div>
+          <div class="spacer"></div>
+          <div class="trust"><span id="tDot" class="dot ok"></span><span id="tTrust">High confidence</span></div>
+          <div class="spacer"></div>
+          <div class="row">
+            <button id="pauseBtn" class="btn secondary">Pause Notifications</button>
+            <button id="reschedBtn" class="btn ghost">Reschedule</button>
+            <button id="rejoinBtn" class="btn ghost">Rejoin Later</button>
+          </div>
+          <div id="actions" class="row" style="margin-top:10px; display:none"></div>
+        </div>
+        <div class="spacer"></div>
+        <h3 style="margin:0 0 8px">Notifications</h3>
+        <div id="notif" class="card" style="padding:10px;max-height:180px;overflow:auto"></div>
+        <div id="sr" class="sr" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- On‑site Display -->
+    <section id="display" class="card" aria-labelledby="boardTitle">
+      <h2 id="boardTitle">On‑site Display</h2>
+      <div class="board">
+        <div class="now">Now Serving: <span id="now">—</span></div>
+        <div class="row mini">
+          <div>Total Waiting: <strong id="qTotal">0</strong></div>
+          <div>Average Service: <strong id="avg">3</strong> min</div>
+          <div>Queue Health: <span id="qHealth" class="trust"><span class="dot ok"></span>&nbsp;<span>Stable</span></span></div>
+        </div>
+        <div class="list" id="upNext"></div>
+      </div>
+    </section>
+
+    <!-- How it works / FAQ -->
+    <section class="grid split">
+      <div class="card">
+        <h2>How it Works</h2>
+        <ol>
+          <li>Join the queue from your phone or kiosk.</li>
+          <li>Receive real‑time updates about your position and ETA.</li>
+          <li>If there’s a delay, choose to reschedule, redirect, or rejoin later.</li>
+          <li>Proceed when you’re called. No uncertainty, no hassle.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Need Assistance?</h2>
+        <p class="mini">We’re here to help users with vision, hearing or mobility needs.</p>
+        <div class="row">
+          <button id="helpVoice" class="btn">Voice Readout</button>
+          <button id="helpVibe" class="btn secondary">Vibration Test</button>
+        </div>
+      </div>
+    </section>
+    <section class="grid grid-2 card" aria-labelledby="adminTitle">
+  <div>
+    <h2 id="adminTitle">Admin Console</h2>
+    <div class="row" style="margin-bottom:12px">
+      <button id="nextBtn" class="btn" style="background:var(--ok)">Next</button>
+      <button id="pauseQueue" class="btn" style="background:var(--warn)">Pause</button>
+      <button id="resumeQueue" class="btn" style="background:var(--ok)">Resume</button>
+      <button id="broadcastBtn" class="btn" style="background:var(--accent2)">Broadcast Update</button>
+    </div>
+    <input id="adminMsg" placeholder="Reason / announcement (optional)"/>
+    <p>Status: <strong id="qStatus">active</strong></p>
+  </div>
+
+  <div>
+    <h2>Tokens</h2>
+    <div id="adminTokens" class="list"></div>
+  </div>
+</section>
+  </main>
+
+  <footer>
+    Silent Queue © 2025 • Built for inclusive, dignified waiting experiences
+  </footer>
+
+  <script>
+    // ---------- Utilities ----------
+    const $ = s => document.querySelector(s);
+    const el = (t,c) => { const x = document.createElement(t); if(c) x.className=c; return x; };
+
+    function speak(text){ try{ window.speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); }catch{} }
+    function vibrate(p=[120,60,120]){ try{ navigator.vibrate(p); }catch{} }
+    function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+    // ---------- State ----------
+    const storeKey = 'silentq_state_v2';
+    const state = JSON.parse(localStorage.getItem(storeKey) || '{}');
+    if(!state.queue){ state.queue = []; state.servingIndex = 0; state.avgService = 3; state.idCounter = 1; }
+    if(typeof state.running === 'undefined') state.running = true;
+
+    let currentUser = state.currentUser || null; // {id, name, ...}
+
+    // ---------- I18N (minimal) ----------
+    const i18n = {
+      en:{ title:'High confidence', delay:'Possible delay', disrupt:'Disrupted', upNext:'Up next' },
+      hi:{ title:'उच्च भरोसा', delay:'संभावित देरी', disrupt:'विघ्न', upNext:'अगली बारी' }
+    };
+    let lang = localStorage.getItem('silentq_lang') || 'en';
+    $('#lang').value = lang;
+
+    // ---------- Rendering ----------
+    function save(){ localStorage.setItem(storeKey, JSON.stringify(state)); if(currentUser) { state.currentUser = currentUser; } }
+
+    function computeETA(pos){ const jitter = Math.random()*0.6 - 0.3; const minutes = Math.max(0, Math.round(pos * (state.avgService + jitter))); return minutes; }
+
+    function trust(){ if(!state.running) return ['Disrupted','bad']; const qlen = state.queue.length - state.servingIndex; if(qlen>8) return ['Possible delay','warn']; return ['High confidence','ok']; }
+
+    function renderTicket(){
+      const tEmpty = $('#ticketEmpty'); const t = $('#ticket');
+      if(!currentUser){ t.style.display='none'; tEmpty.style.display=''; return; }
+      t.style.display=''; tEmpty.style.display='none';
+      const idx = state.queue.findIndex(u=>u.id===currentUser.id);
+      const pos = Math.max(0, idx - state.servingIndex);
+      $('#tId').textContent = 'Q' + String(currentUser.id).padStart(3,'0');
+      $('#tPos').textContent = pos===0 ? (i18n[lang].upNext||'Up next') : pos;
+      $('#tEta').textContent = computeETA(pos) + ' min';
+      const [k,cls] = trust(); const dot = $('#tDot'); dot.className = 'dot ' + cls; $('#tTrust').textContent = k;
+    }
+
+    function renderBoard(){
+      $('#avg').textContent = state.avgService;
+      const qlen = Math.max(0, state.queue.length - state.servingIndex);
+      $('#qTotal').textContent = qlen;
+      $('#now').textContent = state.queue[state.servingIndex]?.name || '—';
+      const [k,cls] = trust(); const qh = $('#qHealth'); qh.querySelector('.dot')?.classList.remove('ok','warn','bad'); qh.querySelector('.dot').classList.add(cls); qh.querySelector('span:last-child')?.replaceWith(document.createTextNode(' ' + (k==='High confidence'? 'Stable' : k)));
+
+      const up = $('#upNext'); up.innerHTML='';
+      state.queue.slice(state.servingIndex+1, state.servingIndex+7).forEach((u,i)=>{
+        const c = el('div','cell');
+        const pos = i+1; const eta = computeETA(pos);
+        c.innerHTML = `<div class="row"><strong>#${u.id} ${u.name}</strong><span class="mini">ETA ${eta}m</span></div>`;
+        up.appendChild(c);
+      });
+    }
+
+    function renderAll(){ renderTicket(); renderBoard(); save(); }
+
+    // ---------- Notifications ----------
+    function log(text){ const n = $('#notif'); const d = el('div'); d.className='cell'; d.innerHTML = `<div class="mini">${new Date().toLocaleTimeString()}</div><div>${text}</div>`; n.prepend(d); $('#sr').textContent = text; }
+    function notify(user, text){ log(`#${user.id} ${text}`); if(user.channel==='voice' || user.need==='vision') speak(text); if(user.channel==='wearable' || user.need==='hearing') vibrate(); }
+    function broadcast(text){ state.queue.slice(state.servingIndex).forEach(u=>notify(u, text)); }
+
+    // ---------- Actions ----------
+    function join(){
+      const name = $('#name').value.trim();
+      const contact = $('#contact').value.trim();
+      if(!name) return alert('Please enter your name');
+      if(state.queue.find(u=>u.name===name)) return alert('This name is already in the queue.');
+      const id = state.idCounter++;
+      currentUser = { id, name, contact, channel: $('#channel').value, need: $('#need').value, notes: $('#notes').value, paused:false };
+      state.queue.push(currentUser);
+      notify(currentUser, 'You joined the queue. We\'ll keep you updated.');
+      renderAll();
+    }
+    function leave(){ if(!currentUser) return; state.queue = state.queue.filter(u=>u.id!==currentUser.id); log(`${currentUser.name} left the queue.`); currentUser=null; renderAll(); }
+
+    // Pause/resume notifications
+    $('#pauseBtn').addEventListener('click', ()=>{ if(!currentUser) return; currentUser.paused = !currentUser.paused; log(currentUser.paused? 'Notifications paused.' : 'Notifications resumed.'); });
+
+    // Reschedule / Rejoin later (simulated)
+    $('#reschedBtn').addEventListener('click', ()=>{
+      if(!currentUser) return; const actions = $('#actions'); actions.style.display='';
+      actions.innerHTML = `<label>Pick a new time</label><input id="newTime" type="time" style="max-width:200px"><button id="resGo" class="btn">Confirm</button>`;
+      $('#resGo').onclick = ()=>{ notify(currentUser,'Rescheduled. We\'ll remind you before your new time.'); actions.style.display='none'; };
+    });
+    $('#rejoinBtn').addEventListener('click', ()=>{
+      if(!currentUser) return; const actions = $('#actions'); actions.style.display='';
+      actions.innerHTML = `<label>Rejoin later?</label><button id="reGo" class="btn">Confirm</button>`;
+      $('#reGo').onclick = ()=>{ notify(currentUser,'We\'ll ping you when it\'s almost your turn.'); actions.style.display='none'; };
+    });
+
+    // Buttons
+    $('#joinBtn').addEventListener('click', join);
+    $('#leaveBtn').addEventListener('click', leave);
+
+    // Accessibility helpers
+    $('#helpVoice').addEventListener('click', ()=> speak('This is a voice readout of your ticket and queue status.'));
+    $('#helpVibe').addEventListener('click', ()=> vibrate());
+
+    // Preferences
+    $('#fontRange').addEventListener('input', (e)=> document.documentElement.style.fontSize = e.target.value + 'px');
+    $('#contrast').addEventListener('change', (e)=> document.body.style.filter = e.target.checked ? 'contrast(1.15) saturate(1.1)' : '');
+    $('#lang').addEventListener('change', (e)=>{ lang = e.target.value; localStorage.setItem('silentq_lang', lang); renderAll(); });
+
+    // ---------- Simulation: advance queue automatically ----------
+    function tick(){
+      if(!state.running) return;
+      // Every (avgService * 60 * 1000) ms -> advance. For demo, scale down to seconds.
+      // Use random window to feel realistic.
+    }
+    let timer = setInterval(()=>{
+      // Advance every 12 seconds on average
+      if(state.queue.length>state.servingIndex && Math.random()>.45){
+        const u = state.queue[state.servingIndex];
+        notify(u, "It's your turn. Please proceed to the counter.");
+        state.servingIndex++;
+        renderAll();
+      }
+    }, 4000);
+
+    // Refresh board & ticket periodically
+    setInterval(()=>{ renderAll(); }, 5000);
+
+    // Seed initial demo users if first load
+    if(!state.seeded){
+      ['Asha','Vikram','Meera','Kunal','Riya','Dev'].forEach(n=> state.queue.push({id:state.idCounter++, name:n, channel:'sms', need:'none'}));
+      state.seeded = true;
+      save();
+    }
+    // ---------- Admin Controls ----------
+function renderAdminTokens(){
+  const wrap = $('#adminTokens');
+  wrap.innerHTML = '';
+  state.queue.slice(state.servingIndex).forEach((u,i)=>{
+    const div = el('div','cell row');
+    const num = state.servingIndex + i + 1;
+    const status = (i===0 ? 'called' : 'waiting');
+    div.innerHTML = `
+      <div>
+        <strong>#${u.id} ${u.name}</strong> <span class="mini">${status}</span>
+      </div>
+      <div class="row" style="gap:6px">
+        <button class="btn" style="background:var(--accent2)" onclick="notify(state.queue[${state.servingIndex + i}], 'You are being called')">Call</button>
+        <button class="btn" style="background:var(--ok)" onclick="makePriority(${u.id})">Priority</button>
+        <button class="btn" style="background:var(--bad)" onclick="noShow(${u.id})">No-show</button>
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function makePriority(id){
+  const user = state.queue.find(u=>u.id===id);
+  if(!user) return;
+  state.queue = state.queue.filter(u=>u.id!==id);
+  state.queue.splice(state.servingIndex+1, 0, user); // move just after current
+  log(`${user.name} marked as PRIORITY`);
+  renderAll();
+}
+
+function noShow(id){
+  const user = state.queue.find(u=>u.id===id);
+  if(!user) return;
+  log(`${user.name} marked as No-show`);
+  state.queue = state.queue.filter(u=>u.id!==id);
+  renderAll();
+}
+
+// Admin buttons
+$('#nextBtn').addEventListener('click', ()=>{
+  if(state.queue.length>state.servingIndex){
+    state.servingIndex++;
+    renderAll();
+  }
+});
+
+$('#pauseQueue').addEventListener('click', ()=>{
+  state.running = false;
+  $('#qStatus').textContent = 'paused';
+  log('Queue paused');
+});
+
+$('#resumeQueue').addEventListener('click', ()=>{
+  state.running = true;
+  $('#qStatus').textContent = 'active';
+  log('Queue resumed');
+});
+
+$('#broadcastBtn').addEventListener('click', ()=>{
+  const msg = $('#adminMsg').value.trim();
+  if(msg) broadcast(msg);
+});
+
+
+function renderAll(){
+  renderTicket();
+  renderBoard();
+  renderAdminTokens(); // add this line
+  save();
+}
+  </script>
+</body>
+</html>
